@@ -1,9 +1,13 @@
 import { db } from "./db";
 import {
   customers,
+  appointments,
   type InsertCustomer,
   type Customer,
-  type UpdateCustomerRequest
+  type UpdateCustomerRequest,
+  type InsertAppointment,
+  type Appointment,
+  type UpdateAppointmentRequest
 } from "@shared/schema";
 import { eq } from "drizzle-orm";
 
@@ -13,6 +17,11 @@ export interface IStorage {
   createCustomer(customer: InsertCustomer): Promise<Customer>;
   updateCustomer(id: number, updates: UpdateCustomerRequest): Promise<Customer>;
   deleteCustomer(id: number): Promise<void>;
+  
+  getAppointments(): Promise<Appointment[]>;
+  createAppointment(appointment: InsertAppointment): Promise<Appointment>;
+  updateAppointment(id: number, updates: UpdateAppointmentRequest): Promise<Appointment>;
+  deleteAppointment(id: number): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -40,6 +49,27 @@ export class DatabaseStorage implements IStorage {
 
   async deleteCustomer(id: number): Promise<void> {
     await db.delete(customers).where(eq(customers.id, id));
+  }
+
+  async getAppointments(): Promise<Appointment[]> {
+    return await db.select().from(appointments);
+  }
+
+  async createAppointment(appointment: InsertAppointment): Promise<Appointment> {
+    const [newAppointment] = await db.insert(appointments).values(appointment).returning();
+    return newAppointment;
+  }
+
+  async updateAppointment(id: number, updates: UpdateAppointmentRequest): Promise<Appointment> {
+    const [updated] = await db.update(appointments)
+      .set(updates)
+      .where(eq(appointments.id, id))
+      .returning();
+    return updated;
+  }
+
+  async deleteAppointment(id: number): Promise<void> {
+    await db.delete(appointments).where(eq(appointments.id, id));
   }
 }
 
