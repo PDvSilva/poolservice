@@ -23,35 +23,43 @@ export const customers = pgTable("customers", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+export const services = pgTable("services", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  description: text("description"),
+  duration: integer("duration").notNull(), // in minutes
+  price: integer("price").notNull(),
+});
+
+export const staff = pgTable("staff", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  email: text("email").notNull(),
+  role: text("role").notNull(),
+});
+
 export const appointments = pgTable("appointments", {
   id: serial("id").primaryKey(),
-  customerId: integer("customer_id").references(() => customers.id),
-  serviceDate: text("service_date").notNull(), // ISO date string
-  startTime: text("start_time").notNull(),
-  endTime: text("end_time").notNull(),
+  customerId: integer("customer_id").notNull(),
+  serviceId: integer("service_id").notNull(),
+  staffId: integer("staff_id"),
+  startTime: timestamp("start_time").notNull(),
+  endTime: timestamp("end_time").notNull(),
   status: text("status").notNull().default("scheduled"), // scheduled, completed, cancelled
   notes: text("notes"),
-  createdAt: timestamp("created_at").defaultNow(),
 });
 
 // === BASE SCHEMAS ===
 export const insertCustomerSchema = createInsertSchema(customers).omit({ id: true, createdAt: true });
-export const insertAppointmentSchema = createInsertSchema(appointments).omit({ id: true, createdAt: true });
+export const insertServiceSchema = createInsertSchema(services).omit({ id: true });
+export const insertStaffSchema = createInsertSchema(staff).omit({ id: true });
+export const insertAppointmentSchema = createInsertSchema(appointments).omit({ id: true });
 
 // === EXPLICIT API CONTRACT TYPES ===
 export type Customer = typeof customers.$inferSelect;
-export type InsertCustomer = z.infer<typeof insertCustomerSchema>;
+export type Service = typeof services.$inferSelect;
+export type Staff = typeof staff.$inferSelect;
 export type Appointment = typeof appointments.$inferSelect;
-export type InsertAppointment = z.infer<typeof insertAppointmentSchema>;
 
-// Request types
-export type CreateCustomerRequest = InsertCustomer;
-export type UpdateCustomerRequest = Partial<InsertCustomer>;
-export type CreateAppointmentRequest = InsertAppointment;
-export type UpdateAppointmentRequest = Partial<InsertAppointment>;
-
-// Response types
-export type CustomerResponse = Customer;
-export type CustomersListResponse = Customer[];
-export type AppointmentResponse = Appointment & { customer?: Customer };
-export type AppointmentsListResponse = AppointmentResponse[];
+export type CreateAppointmentRequest = z.infer<typeof insertAppointmentSchema>;
+export type UpdateAppointmentRequest = Partial<CreateAppointmentRequest>;
