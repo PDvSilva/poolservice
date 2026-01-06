@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { insertCustomerSchema, customers, insertAppointmentSchema, appointments } from './schema';
+import { insertCustomerSchema, customers, insertAppointmentSchema, appointments, insertServiceSchema, services, insertStaffSchema, staff } from './schema';
 
 // ============================================
 // SHARED ERROR SCHEMAS
@@ -65,12 +65,48 @@ export const api = {
       },
     },
   },
+  services: {
+    list: {
+      method: 'GET' as const,
+      path: '/api/services',
+      responses: {
+        200: z.array(z.custom<typeof services.$inferSelect>()),
+      },
+    },
+    create: {
+      method: 'POST' as const,
+      path: '/api/services',
+      input: insertServiceSchema,
+      responses: {
+        201: z.custom<typeof services.$inferSelect>(),
+        400: errorSchemas.validation,
+      },
+    },
+  },
+  staff: {
+    list: {
+      method: 'GET' as const,
+      path: '/api/staff',
+      responses: {
+        200: z.array(z.custom<typeof staff.$inferSelect>()),
+      },
+    },
+    create: {
+      method: 'POST' as const,
+      path: '/api/staff',
+      input: insertStaffSchema,
+      responses: {
+        201: z.custom<typeof staff.$inferSelect>(),
+        400: errorSchemas.validation,
+      },
+    },
+  },
   appointments: {
     list: {
       method: 'GET' as const,
       path: '/api/appointments',
       responses: {
-        200: z.array(z.custom<typeof appointments.$inferSelect>()),
+        200: z.array(z.any()), // AppointmentWithDetails
       },
     },
     create: {
@@ -88,6 +124,7 @@ export const api = {
       input: insertAppointmentSchema.partial(),
       responses: {
         200: z.custom<typeof appointments.$inferSelect>(),
+        400: errorSchemas.validation,
         404: errorSchemas.notFound,
       },
     },
@@ -99,7 +136,7 @@ export const api = {
         404: errorSchemas.notFound,
       },
     },
-  }
+  },
 };
 
 // ============================================
@@ -116,13 +153,3 @@ export function buildUrl(path: string, params?: Record<string, string | number>)
   }
   return url;
 }
-
-// ============================================
-// TYPE HELPERS
-// ============================================
-export type CustomerInput = z.infer<typeof api.customers.create.input>;
-export type CustomerResponse = z.infer<typeof api.customers.create.responses[201]>;
-export type CustomerUpdateInput = z.infer<typeof api.customers.update.input>;
-export type CustomersListResponse = z.infer<typeof api.customers.list.responses[200]>;
-export type AppointmentInput = z.infer<typeof api.appointments.create.input>;
-export type AppointmentResponse = z.infer<typeof api.appointments.create.responses[201]>;

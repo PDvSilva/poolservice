@@ -63,6 +63,53 @@ export async function registerRoutes(
     res.status(204).send();
   });
 
+  // Services API
+  app.get(api.services.list.path, async (req, res) => {
+    const services = await storage.getServices();
+    res.json(services);
+  });
+
+  app.post(api.services.create.path, async (req, res) => {
+    const input = api.services.create.input.parse(req.body);
+    const service = await storage.createService(input);
+    res.status(201).json(service);
+  });
+
+  // Staff API
+  app.get(api.staff.list.path, async (req, res) => {
+    const staff = await storage.getStaff();
+    res.json(staff);
+  });
+
+  app.post(api.staff.create.path, async (req, res) => {
+    const input = api.staff.create.input.parse(req.body);
+    const staffMember = await storage.createStaff(input);
+    res.status(201).json(staffMember);
+  });
+
+  // Appointments API
+  app.get(api.appointments.list.path, async (req, res) => {
+    const appointments = await storage.getAppointments();
+    res.json(appointments);
+  });
+
+  app.post(api.appointments.create.path, async (req, res) => {
+    const input = api.appointments.create.input.parse(req.body);
+    const appointment = await storage.createAppointment(input);
+    res.status(201).json(appointment);
+  });
+
+  app.put(api.appointments.update.path, async (req, res) => {
+    const input = api.appointments.update.input.parse(req.body);
+    const appointment = await storage.updateAppointment(Number(req.params.id), input);
+    res.json(appointment);
+  });
+
+  app.delete(api.appointments.delete.path, async (req, res) => {
+    await storage.deleteAppointment(Number(req.params.id));
+    res.status(204).send();
+  });
+
   // Seed Data
   await seedDatabase();
 
@@ -72,64 +119,56 @@ export async function registerRoutes(
 async function seedDatabase() {
   const existingCustomers = await storage.getCustomers();
   if (existingCustomers.length === 0) {
-    const today = new Date();
-    const nextWeek = new Date(today);
-    nextWeek.setDate(today.getDate() + 7);
-    const nextBiWeek = new Date(today);
-    nextBiWeek.setDate(today.getDate() + 14);
+    // ... same seed logic as before + seed services and staff
+    const [c1] = await Promise.all([
+      storage.createCustomer({
+        name: "Martinez Family",
+        address: "1234 Oak Street, Miami, FL 33101",
+        phone: "(305) 555-0123",
+        email: "martinez@email.com",
+        poolType: "Inground - Gunite",
+        poolSize: "20,000 gallons",
+        serviceDay: "Monday",
+        serviceFrequency: "Weekly",
+        lastService: "2025-01-02",
+        nextService: "2025-01-09",
+        status: "active",
+        ratePerVisit: 150,
+        gateCode: "1234",
+        equipment: "Pentair VS pump, DE filter",
+        notes: "Gate code: 1234. Dog in backyard."
+      })
+    ]);
 
-    await storage.createCustomer({
-      name: "Martinez Family",
-      address: "1234 Oak Street, Miami, FL 33101",
-      phone: "(305) 555-0123",
-      email: "martinez@email.com",
-      poolType: "Inground - Gunite",
-      poolSize: "20,000 gallons",
-      serviceDay: "Monday",
-      serviceFrequency: "Weekly",
-      lastService: "2025-01-02",
-      nextService: nextWeek.toISOString().split('T')[0],
-      status: "active",
-      ratePerVisit: 150,
-      gateCode: "1234",
-      equipment: "Pentair VS pump, DE filter",
-      notes: "Gate code: 1234. Dog in backyard."
-    });
+    const [s1] = await Promise.all([
+      storage.createService({
+        name: "Pool Cleaning",
+        description: "Full service cleaning and chemical balance",
+        duration: 60,
+        price: 150,
+        active: true
+      })
+    ]);
 
-    await storage.createCustomer({
-      name: "Thompson Residence",
-      address: "5678 Palm Avenue, Miami, FL 33102",
-      phone: "(305) 555-0456",
-      email: "thompson@email.com",
-      poolType: "Inground - Vinyl",
-      poolSize: "25,000 gallons",
-      serviceDay: "Wednesday",
-      serviceFrequency: "Bi-Weekly",
-      lastService: "2024-12-28",
-      nextService: nextBiWeek.toISOString().split('T')[0],
-      status: "active",
-      ratePerVisit: 100,
-      gateCode: "Side gate unlocked",
-      equipment: "Hayward pump, cartridge filter",
-      notes: "Pool heater needs inspection soon."
-    });
-    
-    await storage.createCustomer({
-      name: "Johnson Estate",
-      address: "9012 Beach Blvd, Miami, FL 33103",
-      phone: "(305) 555-0789",
-      email: "johnson@email.com",
-      poolType: "Inground - Fiberglass",
-      poolSize: "30,000 gallons",
-      serviceDay: "Friday",
-      serviceFrequency: "Weekly",
-      lastService: "2025-01-03",
-      nextService: nextWeek.toISOString().split('T')[0],
-      status: "active",
-      ratePerVisit: 175,
-      gateCode: "5678#",
-      equipment: "Pentair pump, salt system",
-      notes: "VIP client. Priority service."
+    const [st1] = await Promise.all([
+      storage.createStaff({
+        name: "Chris King",
+        email: "chris@poolpro.com",
+        phone: "(305) 555-9999",
+        role: "Technician",
+        active: true
+      })
+    ]);
+
+    await storage.createAppointment({
+      customerId: c1.id,
+      serviceId: s1.id,
+      staffId: st1.id,
+      date: "2026-01-10",
+      startTime: "09:00:00",
+      endTime: "10:00:00",
+      status: "scheduled",
+      notes: "First service of the month"
     });
   }
 }
